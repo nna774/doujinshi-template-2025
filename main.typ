@@ -1,10 +1,45 @@
+#import "@preview/cades:0.3.1": qr-code
 #import "./template.typ": *
 
+#let download-url = "https://example.com/"
 #show: book.with(
   title: "象のたまご",
   subtitle: "おいしい象のたまご",
-  author: "久我山 菜々",
+  contact: "contact@nna774.net",
+  printer: "最高の印刷所",
+  history: (
+    ("2038年1月19日", "初版発行"),
+  ),
+  colophon-before: grid(
+    columns: (1fr, auto),
+    gutter: 1em,
+    align: (left + horizon, right + bottom),
+    [
+      ここに一言書けるよ。
+    ],
+  ),
+  colophon-extra: grid(
+      columns: (1fr, auto),
+      gutter: 1em,
+      align: (left + horizon, right + bottom),
+
+      [
+        PDF版はこのQRコード、または以下のURLからダウンロードできます。\
+        #link(download-url)\
+        記事中にURLを多用しているので、リンクとなっているPDFもご活用ください。
+      ],
+      qr-code(download-url, width: 2cm)
+    ),
+  isdn: "1234567890",
+  foreword-file: none // "foreword.typ",
 )
+
+// #include "kiji-1.typ"
+// #include "kiji-2.typ"
+
+// #pagebreak()
+
+// #include "atogaki.typ"
 
 = 第1章
 
