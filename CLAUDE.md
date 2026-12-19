@@ -1,5 +1,17 @@
 # CLAUDE.md
 
+## 写真の扱い
+
+- iPhone の写真は HEIC なので Typst では読めない。`images/` に原本の HEIC と、変換した JPEG を並べて置く。
+  - HEIC には撮影地点の GPS 座標が入っているため `.gitignore` で除外し、ローカルにだけ置く。
+- JPEG を作る・作り直す時は必ず GPS を消すこと。PDF に画像が EXIF ごと埋め込まれ、頒布物から自宅の位置が漏れる。
+
+  ```sh
+  sips -s format jpeg -s formatOptions 90 images/IMG_XXXX.HEIC --out images/IMG_XXXX.jpg
+  exiftool -overwrite_original -gps:all= -xmp:all= images/IMG_XXXX.jpg
+  exiftool -gps:all images/IMG_XXXX.jpg  # 何も出なければOK
+  ```
+
 ## 和文の書き方
 
 - 和文は句読点などで自由にソース改行してよい。改行由来の空白は cjk-spacer が消す。段落を分けたい時だけ空行を入れる。

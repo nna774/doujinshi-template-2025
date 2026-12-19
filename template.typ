@@ -27,6 +27,14 @@
 #let text-font = sys.inputs.at("text-font", default: "Hiragino Mincho ProN") // Todo
 #let font-size = 9pt
 
+// 印刷所に入稿する版・試し刷りを組む時は --input print=1(make print)。本文は白黒で刷るので、
+// カラーのままだと薄くなる図を差し替える。PDF 版(既定)はカラーのまま。
+#let print-mode = "print" in sys.inputs
+// print-mode の時だけ、白黒で刷るために作った images/〇〇-print.png(写真は .jpg)に差し替える。
+// 記事側では image(print-image("images/〇〇.png")) と書く。
+// 差し替える画像は Makefile の PRINT_IMAGES に足し、処理は PRINT_OPS_〇〇 に書く。写真は PRINT_PHOTOS と PRINT_WIDTH_〇〇 に足す。
+#let print-image(path) = if print-mode { path.replace(regex("\.(png|jpg)$"), m => "-print." + m.captures.first()) } else { path }
+
 #let toc() = context {
   v(2em) // 適切な垂直スペース
   set text(size: 1em, weight: "bold")

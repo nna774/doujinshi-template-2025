@@ -1,3 +1,8 @@
 *.pdf
 __pycache__/
 node_modules/
+# 写真の原本。iPhone の HEIC には撮影地点の GPS 座標が入っている
+*.HEIC
+# make print が作る白黒版
+images/*-print.png
+images/*-print.jpg
