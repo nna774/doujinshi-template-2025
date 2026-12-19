@@ -41,9 +41,6 @@
 // #include "kiji-1.typ"
 // #include "kiji-2.typ"
 
-// #pagebreak()
-
-// #include "atogaki.typ"
 
 = 第1章
 
@@ -92,3 +89,7 @@ image #figure(
 閉じ括弧が続く時は(空けない！)。
 脚注が続く時は番号の後ろが空きますか？#footnote[脚注]
 そうです。
+
+#pagebreak()
+
+#include "atogaki.typ"
