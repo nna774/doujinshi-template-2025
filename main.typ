@@ -2,7 +2,10 @@
 // 書誌情報は表紙(cover/cover.typ)と共有する。
 #import "./info.typ"
 
+// PDF 版の置き場所。本を買った人にだけ見せるので、本にだけ載せる。
 #let download-url = "https://example.com/"
+// 本の紹介や正誤表を置く公開のページ。PDF の URL は本にしか載せないので、こちらからはリンクしない。
+#let public-url = "https://example.com/support"
 #show: book.with(
   title: info.title,
   subtitle: info.subtitle,
@@ -10,6 +13,7 @@
   publisher: info.publisher,
   contact: (
     contact-entry("Mail", link("mailto:contact@nna774.net")[contact\@nna774.net]),
+    contact-entry("Twitter", link("https://twitter.com/nonamea774")[\@nonamea774]),
     contact-entry("Fediverse", link("https://s.nna774.net/u/nana")[\@nana\@s.nna774.net]),
   ),
   printer: "最高の印刷所",
@@ -32,11 +36,16 @@
       align: (left + horizon, right + bottom),
 
       [
-        PDF版はこのQRコード、または以下のURLからダウンロードできます。\
+        訂正・補足は、以下のページで随時更新します。\
+        #link(public-url)
+      ],
+      labeled-qr(public-url)[サポートページ],
+      [
+        PDF版は以下のURLからダウンロードできます。\
         #link(download-url)\
         記事中にURLを多用しているので、リンクとなっているPDFもご活用ください。
       ],
-      qr-code(download-url, width: colophon-side-width)
+      labeled-qr(download-url)[PDF版]
     ),
   isdn: info.isdn,
   foreword-file: none // "foreword.typ",

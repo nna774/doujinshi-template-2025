@@ -60,6 +60,13 @@
   side,
 )
 
+// 奥付に QR コードを縦に並べる時、どれが何かが分かるよう下にラベルを添える。
+#let labeled-qr(url, label) = stack(
+  spacing: 0.3em,
+  qr-code(url, width: colophon-side-width),
+  align(center, text(size: 0.7em, label)),
+)
+
 #let colophon_item(key, value) = {
   set text(1em)
   align(left)[
