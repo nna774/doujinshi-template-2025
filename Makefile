@@ -12,4 +12,8 @@ lint:
 	python3 scripts/lint.py $(wildcard *.typ)
 	npx textlint $(filter-out template.typ,$(wildcard *.typ))
 
-.PHONY: all build lint
+# 意味で使い分けることもある表記の揺れを、どちらの表記も並べて出す。揃えると決めたものは prh.yml に移す。
+variants:
+	python3 scripts/variants.py $(filter-out template.typ,$(wildcard *.typ))
+
+.PHONY: all build lint variants
