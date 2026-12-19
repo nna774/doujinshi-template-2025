@@ -573,7 +573,8 @@
     colophon_item(if i == 0 { "連絡先" } else { [] }, c)
   }
   if isdn != none {
-    colophon_item("ISDN", isdn)
+    // isdn.jp はハイフンを抜いた番号をパスに付けると書誌情報のページが開く。
+    colophon_item("ISDN", link("https://isdn.jp/" + isdn.replace("-", ""), isdn))
   }
 
   horizontal_line()

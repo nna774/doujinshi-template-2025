@@ -33,7 +33,7 @@
       ],
       qr-code(download-url, width: 2cm)
     ),
-  isdn: "1234567890",
+  isdn: "278-4-000000-00-0",
   foreword-file: none // "foreword.typ",
 )
 
