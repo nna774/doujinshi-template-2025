@@ -1,3 +1,4 @@
+#import "@preview/tiaoma:0.3.0": qrcode as qr-code
 #import "@preview/cjk-spacer:0.2.1": cjk-spacer
 
 /*
@@ -70,6 +71,150 @@
   }
 
   align(horizon)[#block(height: height, line-body)]
+}
+
+// 本文中でこれ経由でリンクすると、末尾のリンク一覧に自動で載る。
+// 本文側にはURLを出さず、渡した本文(なければtitle、それも無ければ同じURLに付いたtitle)とリンク一覧の番号だけを出す。
+// titleを渡すとリンク一覧側にその見出しが出る。同じURLを複数箇所で使う場合は
+// どこか1箇所でtitleを付けておけばよい。
+#let tracked-link-kind = "tracked-link"
+#let link-list-entry-kind = "link-list-entry"
+
+// tracked-linkの出現を初出順にURLで束ねる。番号はこの並び順で振る。
+#let tracked-link-entries() = {
+  let entries = ()
+  for m in query(metadata).filter(m => m.value.at("kind", default: none) == tracked-link-kind) {
+    let url = m.value.url
+    let title = m.value.title
+    let i = entries.position(e => e.url == url)
+    if i == none {
+      entries.push((url: url, title: title, locations: (m.location(),)))
+    } else {
+      entries.at(i).locations.push(m.location())
+      if entries.at(i).title == none {
+        entries.at(i).title = title
+      }
+    }
+  }
+  entries
+}
+
+#let link-list-marker(n) = "[L" + str(n) + "]"
+
+// noteを渡すと脚注にする。外側に#footnoteを続けると脚注番号が→[Ln]の後ろに付いてしまうので、
+// 本文の直後・→[Ln]の前に置けるようここで受け取る。
+#let tracked-link(dest, ..args, title: none, note: none) = {
+  metadata((kind: tracked-link-kind, url: dest, title: title))
+  context {
+    let entries = tracked-link-entries()
+    let n = entries.position(e => e.url == dest) + 1
+    // 本文にURLを出すと紙では読めないので、タイトルの書き忘れはフォールバックせずエラーで止める。
+    // 番号だけ置きたい時は空の本文[]を明示的に渡す。
+    let body = args.pos().at(0, default: if title != none { title } else { entries.at(n - 1).title })
+    if body == none {
+      panic("tracked-link: 本文もtitleも無い。同じURLのどこか1箇所でtitleを付けるか、本文を渡すこと: " + dest)
+    }
+    let has-body = body != []
+    // 紙面ではどこからどこまでがリンクか分からないので、範囲を点線の下線で示す。
+    // 実線だと和文の傍線(強調)に見えるので点線にしている。
+    if has-body {
+      link(dest, ..args.named(), underline(stroke: (thickness: 0.4pt, dash: "dotted"), offset: 2pt, body))
+    }
+    if note != none {
+      footnote(note)
+    }
+    // リンク一覧がまだ無い(qr-links-pageを呼んでいない)文書でも壊れないように、飛び先は見つかった時だけ張る。
+    let target = query(metadata).find(m => m.value.at("kind", default: none) == link-list-entry-kind and m.value.n == n)
+    // 上付きだと脚注番号と紛れるので本文と同じ高さに置く。下線の終わりが見えるよう少し空ける。
+    let marker = [#if has-body [#h(0.15em)]#text(size: 0.75em)[→#link-list-marker(n)]]
+    if target != none { link(target.location(), marker) } else { marker }
+  }
+}
+
+// 紙に載せるURL。どれもhttp(s)なので先頭は省いて幅を稼ぐ。
+// 区切り記号の後ろでしか折り返せないと長いURLが段からはみ出すので、区切りの後ろに折り返し位置を入れる。
+// 和文のアンカー(#事例紹介 など)は %E4%BA… とパーセント符号化されていて読めないので、表示だけ元の文字に戻す。
+// リンク先とQRコードには符号化したままのURLを使う。
+#let percent-decode(s) = s.replace(regex("(?:%[0-9A-Fa-f]{2})+"), m => {
+  let hex = "0123456789abcdef"
+  let digits = lower(m.text).split("%").filter(x => x != "")
+  str(bytes(digits.map(d => hex.position(d.at(0)) * 16 + hex.position(d.at(1)))))
+})
+
+#let display-url(url) = {
+  let s = percent-decode(url.replace(regex("^https?://"), "")).replace(regex("([/?&=#._-])"), m => m.captures.at(0) + "\u{200B}")
+  // 「#」の直後に和文が続くと(#事例紹介)、間に和欧間のアキが入って空白があるように見える。
+  // cjk-latin-spacing を切っても消えないので、「#」を box に入れて前後の文字と切り離す。
+  s.split("#").join(box[\#])
+}
+
+// tracked-linkで貼ったURLを集めてQRコード一覧ページを作る。リンクが1つもなければ何も出さない。
+#let qr-links-page(qr-size: 1cm, accessed: none, break-before: true) = context {
+  let entries = tracked-link-entries()
+
+  if entries.len() > 0 {
+    let body = {
+      align(center)[#text(size: 1.2em, weight: "bold")[リンク一覧]]
+      v(0.5em)
+      text(size: 0.85em)[
+        本文中で~→\[Ln\] と示したリンクの一覧です。QRコードを読み取るとアクセスできます。番号の後ろのページ番号は、そのリンクが登場する本文のページです。
+        #if accessed != none [いずれも#accessed;に閲覧しました。]
+      ]
+      v(0.3em)
+      // A5だと横並び中央寄せでは場所を食うので、QRの右に見出しとURLを流す形を2列に並べる。
+      // 1cmでも最長のURL(バージョン5相当)でモジュール0.27mmほどあり、スマホで読める想定。
+      // URLは長いと折り返されるので、URLの文字のほうを小さくして行数を抑える。
+      // 1ページに入りきらなくなったら、行揃えをやめてcolumns(2)で項目を上から流す手もある。
+      // 隣の長い項目に高さを合わせなくて済むぶん多く入るが、収まると左の段だけ埋まって偏るので今は行揃えにしている。
+      grid(
+        columns: (1fr, 1fr),
+        row-gutter: 0.5em,
+        column-gutter: 1em,
+        ..entries.enumerate(start: 1).map(((n, e)) => {
+          // 本文は第2引数でも渡せるので、titleのつもりで書いてtitle:を付け忘れても通ってしまう。
+          // 一覧の見出しが黙って消えるだけで気づけないため、どこにもtitleの無いURLはエラーにする。
+          // Typstには利用者が警告を出す手段が無い。
+          if e.title == none {
+            panic("tracked-link: 同じURLのどこにもtitleが無い。本文として渡した文字列はtitleにならないので、どこか1箇所でtitle:を付けること: " + e.url)
+          }
+          // 同じページで複数回使っていても、本文へ戻る先としてはページ単位で十分なのでまとめる。
+          let pages = ()
+          for loc in e.locations {
+            let page = counter(page).at(loc).first()
+            if pages.all(p => p.page != page) {
+              pages.push((page: page, loc: loc))
+            }
+          }
+          grid(
+            columns: (qr-size, 1fr),
+            column-gutter: 0.5em,
+            qr-code(e.url, width: qr-size),
+            align(top)[
+              #metadata((kind: link-list-entry-kind, n: n))
+              // 段が狭いので、両端揃えだと英字のタイトルは語間が大きく空く。分割できない長い語の行ほど目立つ。
+              #set par(leading: 0.4em, justify: false)
+              // ページ番号を独立した行にすると1行食うので、番号の後ろに並べる。
+              #text(size: 7pt, weight: "bold")[#link-list-marker(n)]
+              #text(size: 5.5pt)[#pages.map(p => link(p.loc)[p.#p.page]).join(", ")]
+              #text(size: 7pt)[#link(e.url)[#e.title]] \
+              #text(size: 5.5pt)[#link(e.url)[#display-url(e.url)]]
+            ],
+          )
+        })
+      )
+    }
+
+    // break-before: false で、直前のページ(あとがきなど)の残りに続けて流す。ページ数の都合で決めるので本ごとに指定する。
+    if not break-before {
+      // ページ設定を変えると改ページされるので、続けて流す時は本文のページ番号のまま続ける。
+      v(2em)
+      body
+    } else {
+      // 後付のページには番号を振らない。
+      set page(header: none, background: none, numbering: none)
+      body
+    }
+  }
 }
 
 // 要職人芸 or なんかいい自動でやる方法。本当はfloatingにしたいような気もする。
@@ -217,6 +362,11 @@
   colophon-before: none,
   colophon-extra: none,
   foreword-file: none,
+  // リンク一覧に載せる閲覧日。Webの引用元は変わりうるので、いつの内容を見たかを示す。
+  links-accessed: none,
+  // false にすると、リンク一覧を改ページせず直前のページ(あとがきなど)の残りに続けて流す。
+  // 続けた時はリンク一覧のページにも本文と同じくページ番号が付く。
+  links-page-break: true,
   body
 ) = {
   set document(
@@ -388,7 +538,8 @@
 
   fix-seq-bang(fix-seq-parens(body))
 
-  // 後付
+  // 後付。リンク一覧は直前のページに続けて流すことがあるので、ページ設定を変えるより先に置く。
+  qr-links-page(accessed: links-accessed, break-before: links-page-break)
   set page(
     header: none,
     background: none,
