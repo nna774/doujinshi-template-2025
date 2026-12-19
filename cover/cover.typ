@@ -17,7 +17,7 @@
 #let photo-dx = 0mm
 #let photo-dy = 0mm
 
-// 裏表紙の紹介文。TODO が残っていると make 入稿 が止まる。
+// 裏表紙の紹介文。仮置きの印が残っていると make 入稿 が止まる。印は cover.typ 全体から grep するので、コメントにも書かないこと。
 // 本文と違って cjk-spacer を通していないので、段落の途中で改行すると空白が入る。
 #let blurb = [TODO: 本の紹介文]
 
