@@ -78,4 +78,5 @@ image #figure(
   caption: [1012 image.(キャプションの括弧)],
 ) <fig>
 
-ほげほげげほげ @fig に言及#footnote[これは脚注]
+ほげほげげほげ @fig に言及#footnote[これは脚注]#footnote[続けた脚注は番号をカンマで区切る]。
+
