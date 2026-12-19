@@ -165,6 +165,44 @@
   if fixed == ch { body } else { fixed.join() }
 }
 
+// 疑問符・感嘆符の直後に脚注が続く時は、三分アキを脚注番号の後ろに回す。
+// show regex は脚注が続くことを知らずに番号の手前を空けてしまうので、
+// ？ の後ろに WJ を置いてそちらを止める。WJ は show regex の除外文字に含めてある。
+#let bang-end = regex("[？！]\s*$")
+#let bang-no-aki = regex("^\s*[」』）〕】\]\)、。]")
+#let fix-seq-bang(body) = {
+  if body.func() != paren-seq { return body }
+  let ch = body.children
+  let space = [ ].func()
+  let out = ()
+  let i = 0
+  while i < ch.len() {
+    let c = ch.at(i)
+    if c.func() == paren-seq {
+      out.push(fix-seq-bang(c))
+      i += 1
+      continue
+    }
+    let j = i + 1
+    while j < ch.len() and ch.at(j).func() == space { j += 1 }
+    if c.func() == text and c.text.contains(bang-end) and j < ch.len() and ch.at(j).func() == footnote {
+      let k = j
+      while k < ch.len() and ch.at(k).func() in (footnote, space) { k += 1 }
+      out.push(text(c.text.trim(at: end) + "\u{2060}"))
+      out += ch.slice(j, k).filter(x => x.func() == footnote)
+      let next = ch.at(k, default: none)
+      if not (next != none and next.func() == text and next.text.contains(bang-no-aki)) {
+        out.push(h(1em / 3, weak: true))
+      }
+      i = k
+      continue
+    }
+    out.push(c)
+    i += 1
+  }
+  if out == ch { body } else { out.join() }
+}
+
 #let book(
   title: "本のタイトル",
   subtitle: "サブタイトル",
@@ -230,6 +268,13 @@
     }
     it
     [#metadata((kind: "footnote-end"))<footnote-end>]
+  }
+  // 文中の疑問符・感嘆符の後ろは三分アキ。ソースの空白は欧文の語間扱いで幅が揺れ、
+  // 改行で書くと cjk-spacer に消されて密着するので、どちらも固定のアキに置き換える。
+  // 閉じ括弧・句読点が続く時は空けず、行末に来た時は弱いアキなので消える。
+  show regex("[？！]+(?:[」』）〕】\]\)、。\u{2060}]| +)?"): it => {
+    let t = it.text.trim(at: end)
+    if t.ends-with(regex("[？！]")) { text(t) + h(1em / 3, weak: true) } else { it }
   }
   // text をまたぐ括弧(fix-seq-parens)。本文は末尾で body ごと変換する。
   // 箇条書きとキャプションの中身は body の走査では届かないので、ここで個別に変換する。
@@ -341,7 +386,7 @@
     numbering("(1.1)", chapter, ..nums)
   })
 
-  fix-seq-parens(body)
+  fix-seq-bang(fix-seq-parens(body))
 
   // 後付
   set page(
