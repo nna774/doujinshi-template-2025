@@ -126,7 +126,9 @@
     // リンク一覧がまだ無い(qr-links-pageを呼んでいない)文書でも壊れないように、飛び先は見つかった時だけ張る。
     let target = query(metadata).find(m => m.value.at("kind", default: none) == link-list-entry-kind and m.value.n == n)
     // 上付きだと脚注番号と紛れるので本文と同じ高さに置く。下線の終わりが見えるよう少し空ける。
-    let marker = [#if has-body [#h(0.15em)]#text(size: 0.75em)[→#link-list-marker(n)]]
+    // 本文との間で改行されると→[Ln]だけが次の行頭に送られるので、WJで本文の末尾とつなげる。
+    // 番号ごとboxに入れると後ろの和文との間のアキが消えるので、boxにはアキだけを入れる。
+    let marker = [#if has-body [#sym.wj#box(h(0.15em))#sym.wj]#text(size: 0.75em)[→#link-list-marker(n)]]
     if target != none { link(target.location(), marker) } else { marker }
   }
 }
