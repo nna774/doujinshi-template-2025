@@ -72,6 +72,19 @@ back: cover/cover-back.png
 cover/cover-%.png: cover/cover.typ cover/dims.typ info.typ
 	typst compile --root . --format png --ppi 350 --input part=$* $< $@
 
+# コンビニで試し刷りする中綴じ面付け。A4 横に刷り、表紙は片面、本文は両面・短辺とじ。
+# コンビニのプリンタには A5 の用紙が無く、A5 の PDF をそのまま刷ると拡大されて実寸の確認にならない。
+# ネットプリントで送る時は容量の上限(10MB)に注意。gs -dPDFSETTINGS=/printer で落とせるが、
+# Typst の PDF の透過と既定の色変換が噛み合わずに中身が空になるので -sColorConversionStrategy=RGB が要る。
+proof: proof-cover.pdf proof-body.pdf
+
+proof-%.pdf: proof.typ cover/dims.typ main-print.pdf cover/cover-proof.jpg
+	typst compile --input part=$* --input pages=$$(pdfinfo main-print.pdf | awk '/^Pages:/ {print $$2}') proof.typ $@
+
+# 試し刷りの表紙は白黒で刷るので、画面で見ても刷り上がりと同じになるようグレーにしておく。
+cover/cover-proof.jpg: cover/cover-art.png
+	magick $< -colorspace Gray -quality 85 $@
+
 # template.typ は正規表現の文字列で typst プラグインのパースが落ちる上、地の文も無い。
 lint:
 	python3 scripts/lint.py $(wildcard *.typ)
@@ -81,4 +94,4 @@ lint:
 variants:
 	python3 scripts/variants.py $(filter-out template.typ,$(wildcard *.typ))
 
-.PHONY: all build lint variants print cover front back
+.PHONY: all build lint variants print cover front back proof
