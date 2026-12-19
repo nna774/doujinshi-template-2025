@@ -1,3 +1,5 @@
+#import "@preview/cjk-spacer:0.2.1": cjk-spacer
+
 /*
 // 仕上がりサイズ: B5
 #let trim-width = 182mm
@@ -83,10 +85,90 @@
   ]
 }
 
+// 括弧は「中身が英字のみなら半角、それ以外は全角」とする(kmc-jp/bushi-template2 の校正規約)。
+// ソースでは半角で書いてよい。1段の入れ子まで対応し、内側は内側の中身で判定される。
+#let paren-cjk = regex("[\p{Han}\p{Hiragana}\p{Katakana}\u{3000}-\u{30FF}\u{FF01}-\u{FF60}]")
+#let paren-pair = regex("\((?:[^()]|\([^()]*\))*\)")
+#let paren-seq = [*a* b].func()
+
+// 数字の直後に和字が続く所(「1つ」「2コア」「12月」)は、行をまたいで分かれると読みにくいので WJ でつなぐ。
+// show regex で WJ を差し込むと text が分割され、括弧の全角化が効かなくなるので、ここで文字列のまま入れる。
+#let digit-cjk = regex("([0-9])([\p{Han}\p{Hiragana}\p{Katakana}ー])")
+
+// 1つの text に収まる括弧を変換し、数字と後ろの和字を WJ でつなぐ。
+// コード(raw)の中にも効くので、括弧の中身に和文があるコードは括弧が全角になる。
+// show text からは raw の中かが分からず、context で確かめると cjk-spacer が前後の文字を見られなくなって組みが崩れるので、除外していない。
+#let fix-text-parens(it) = {
+  let s = it.text.replace(digit-cjk, m => m.captures.at(0) + "\u{2060}" + m.captures.at(1))
+  if s.matches(paren-pair).any(m => m.text.contains(paren-cjk)) {
+    s = s.replace(paren-pair, m => {
+      let inner = m.text.slice(1, -1)
+      if inner.contains(paren-cjk) { "（" + inner + "）" } else { m.text }
+    })
+  }
+  if s == it.text { it } else { s }
+}
+
+// 括弧の中身判定用に、要素を代表する文字列へ潰す。
+#let paren-plain(c) = {
+  let f = c.func()
+  if f == text { c.text }
+  else if f == footnote { "" }
+  else if f == paren-seq { c.children.map(paren-plain).join(default: "") }
+  // 参照は「図」などの和文で出る。段落の中では展開済みで styled に包まれているが、それより前なら ref のまま。
+  else if f == ref { "図" }
+  else if c.has("child") { paren-plain(c.child) }
+  else if c.has("body") { paren-plain(c.body) }
+  else { "" }
+}
+
+// 段落の中で括弧の対応を取ってよい要素。これ以外が来たら段落が切れたとみなす。
+#let paren-inline = (text, [ ].func(), [~].func(), ref, link, footnote, strong, emph, smartquote, box, highlight, h, linebreak)
+
+// 参照・リンク・~ などを挟んで text をまたぐ括弧を変換する。変換しなかった時は body をそのまま返す。
+// cjk-spacer は半角括弧の前後に欧文のゴーストを置くので、それより前の展開前の content に掛けること。
+#let fix-seq-parens(body) = {
+  if body.func() != paren-seq { return body }
+  let ch = body.children
+  let stack = ()
+  let acc = ""
+  let marks = (:) // 子の添字 => 全角にする書記素の添字
+  for (i, c) in ch.enumerate() {
+    let f = c.func()
+    if f == text {
+      for (j, g) in c.text.clusters().enumerate() {
+        if g == "(" {
+          stack.push((i, j, acc.len()))
+        } else if g == ")" and stack.len() > 0 {
+          let (oi, oj, start) = stack.pop()
+          if oi != i and acc.slice(start).contains(paren-cjk) {
+            marks.insert(str(oi), marks.at(str(oi), default: ()) + (oj,))
+            marks.insert(str(i), marks.at(str(i), default: ()) + (j,))
+          }
+        }
+        acc += g
+      }
+    } else if f == paren-seq or f in paren-inline {
+      acc += paren-plain(c)
+    } else {
+      stack = ()
+    }
+  }
+  let fixed = ch.enumerate().map(((i, c)) => {
+    if c.func() == paren-seq { return fix-seq-parens(c) }
+    let m = marks.at(str(i), default: none)
+    if m == none { return c }
+    text(c.text.clusters().enumerate().map(((j, g)) => {
+      if j in m { if g == "(" { "（" } else { "）" } } else { g }
+    }).join())
+  })
+  if fixed == ch { body } else { fixed.join() }
+}
+
 #let book(
   title: "本のタイトル",
   subtitle: "サブタイトル",
-  author: "久我山 菜々",
+  author: "久我山\u{a0}菜々",
   publisher: "いっと☆わーくす！",
   history: (
     ("2038年1月19日", "初版発行"),
@@ -120,6 +202,43 @@
     font: text-font,
     size: font-size,
   )
+  // 和文組版の基本の両端揃え。既定の左揃えでは行ごとに右端が不揃いになる。
+  set par(justify: true)
+
+  // ソース上の改行は空白になるが、和文の前後では不要なので消す(typst/typst#792)。
+  // 改行と同じ扱いになる空白(同じ行でも直後が記号・#式・括弧などのもの)も
+  // 和文に隣接していると消えるので、残したい箇所は ~ を書くこと。
+  show: cjk-spacer
+  // 括弧の全角化(fix-text-parens)。cjk-spacer は括弧や . の位置で text を分割してしまい、
+  // show regex では先を越されるので、cjk-spacer より後に show text として書いて先に適用させる。
+  show text: fix-text-parens
+  // text をまたぐ括弧(fix-seq-parens)。本文は末尾で body ごと変換する。
+  // 箇条書きとキャプションの中身は body の走査では届かないので、ここで個別に変換する。
+  show list: it => {
+    let items = it.children.map(c => list.item(fix-seq-parens(c.body)))
+    if items == it.children { return it }
+    let fields = it.fields()
+    let _ = fields.remove("children")
+    list(..fields, ..items)
+  }
+  show figure.caption: it => {
+    let b = fix-seq-parens(it.body)
+    if b == it.body { return it }
+    context [#it.supplement~#it.counter.display(it.numbering)#it.separator#b]
+  }
+  // 既定の目次エントリは見出しとリーダーの間を弱いアキで空けるが、
+  // cjk-spacer が和文末尾に置く弱いアキに潰されて密着するので、明示的に空ける。
+  show outline.entry: it => link(
+    it.element.location(),
+    it.indented(it.prefix(), {
+      it.body()
+      h(0.35em)
+      box(width: 1fr, it.fill)
+      h(0.35em)
+      it.page()
+    }),
+  )
+
 
   // いい感じにするシリーズ
   show raw.where(block: true): block.with(
@@ -203,7 +322,7 @@
     numbering("(1.1)", chapter, ..nums)
   })
 
-  body
+  fix-seq-parens(body)
 
   // 後付
   set page(
@@ -216,7 +335,7 @@
   v(1fr)
 
   text(1.5em)[#title]
-  if subtitle != none { text(1.2em)[ 〜 #subtitle 〜] }
+  if subtitle != none { text(1.2em)[~〜~#subtitle~〜] }
   horizontal_line(double: true)
 
   for (date, desc) in history {
@@ -241,8 +360,8 @@
     align: (left + horizon, right + horizon),
 
     [
-      この書籍は、クリエイティブ・コモンズ 表示 4.0 国際 ライセンスの下に提供されています。
-      このライセンスのコピーを見るためには、 #link("https://creativecommons.org/licenses/by/4.0/deed.ja") にアクセスしてください。
+      この書籍は、クリエイティブ・コモンズ~表示 4.0 国際~ライセンスの下に提供されています。
+      このライセンスのコピーを見るためには、#link("https://creativecommons.org/licenses/by/4.0/deed.ja") にアクセスしてください。
     ],
     image("by.svg", alt: "クリエイティブ・コモンズ 表示 4.0 国際 ライセンス", width: 20mm)
   )
