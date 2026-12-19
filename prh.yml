@@ -1,0 +1,12 @@
+# 原稿の中の表記揺れをそろえる辞書。揺れを見つけたら足していく。
+# 意味で使い分けることもある表記(良い/いい など)は、make variants で出現箇所を並べてから決める。
+version: 1
+
+rules: []
+  # 例:
+  # - expected: Wi-Fi
+  #   pattern: /\bwi-?fi\b/i
+  # - expected: はんだ
+  #   pattern:
+  #     - ハンダ
+  #     - 半田
