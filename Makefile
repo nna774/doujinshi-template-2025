@@ -85,6 +85,13 @@ proof-%.pdf: proof.typ cover/dims.typ main-print.pdf cover/cover-proof.jpg
 cover/cover-proof.jpg: cover/cover-art.png
 	magick $< -colorspace Gray -quality 85 $@
 
+# テイズプリントに送る zip を 入稿/ に作る。make 入稿 ORDER=注文番号 NAME=氏名
+# 裏表紙の紹介文が仮置きのまま送らないよう、表紙に TODO が残っていたら止める。
+入稿: main-print.pdf cover/cover-flat.png
+	@! grep -n 'TODO' cover/cover.typ || { echo '表紙に TODO が残っている'; exit 1; }
+	@python3 scripts/nyuko.py '$(ORDER)' '$(NAME)' cover/cover-flat.png main-print.pdf 入稿
+	@echo "本文 $$(pdfinfo main-print.pdf | awk '/^Pages:/ {print $$2}') ページ(注文のページ数はこれに表紙の 4 を足す)"
+
 # template.typ は正規表現の文字列で typst プラグインのパースが落ちる上、地の文も無い。
 lint:
 	python3 scripts/lint.py $(wildcard *.typ)
@@ -94,4 +101,4 @@ lint:
 variants:
 	python3 scripts/variants.py $(filter-out template.typ,$(wildcard *.typ))
 
-.PHONY: all build lint variants print cover front back proof
+.PHONY: all build lint variants print cover front back proof 入稿

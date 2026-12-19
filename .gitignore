@@ -10,3 +10,5 @@ cover/*.png
 # 印刷所の表紙テンプレート。版が変わることがあるので入れない(cover/README.md)
 *.psd
 cover/cover-proof.jpg
+# make 入稿 が作る zip。氏名と注文番号が入る
+/入稿/
