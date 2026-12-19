@@ -32,7 +32,8 @@
   set text(size: 1em, weight: "bold")
   align(center)[もくじ]
   v(1em)
-  outline(depth: 3) // h3まで出す。
+  // 見出しは上の「もくじ」で出しているので、outline の既定の見出し(「目次」)は消す。
+  outline(title: none, depth: 3) // h3まで出す。
   pagebreak()
 }
 
