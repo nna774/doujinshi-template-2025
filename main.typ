@@ -1,9 +1,13 @@
 #import "./template.typ": *
+// 書誌情報は表紙(cover/cover.typ)と共有する。
+#import "./info.typ"
 
 #let download-url = "https://example.com/"
 #show: book.with(
-  title: "象のたまご",
-  subtitle: "おいしい象のたまご",
+  title: info.title,
+  subtitle: info.subtitle,
+  author: info.author,
+  publisher: info.publisher,
   contact: (
     contact-entry("Mail", link("mailto:contact@nna774.net")[contact\@nna774.net]),
     contact-entry("Fediverse", link("https://s.nna774.net/u/nana")[\@nana\@s.nna774.net]),
@@ -34,7 +38,7 @@
       ],
       qr-code(download-url, width: colophon-side-width)
     ),
-  isdn: "278-4-000000-00-0",
+  isdn: info.isdn,
   foreword-file: none // "foreword.typ",
 )
 
