@@ -6,3 +6,6 @@ node_modules/
 # make print が作る白黒版
 images/*-print.png
 images/*-print.jpg
+cover/*.png
+# 印刷所の表紙テンプレート。版が変わることがあるので入れない(cover/README.md)
+*.psd

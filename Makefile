@@ -50,6 +50,28 @@ images/%-print.png: images/%.png Makefile
 images/%-print.jpg: images/%.jpg Makefile
 	magick $< -auto-orient -strip -resize $(PRINT_WIDTH_$*)x $(CLAHE_OPS) -quality 90 $@
 
+# 表紙。テイズプリントの A5 表紙テンプレートの枠(+330+282)に絵を置き、トンボを上に重ねて統合した入稿用の画像を作る。
+# テンプレートは https://www.teis-p.com/html/template_dl.html から落としてリポジトリ直下に置く。
+# 版が変わることがあるので git には入れない。ほかの印刷所・判型では、ファイル名と座標と cover/dims.typ を書き換える。
+COVER_TEMPLATE := a5表紙350cmyk.psd
+
+cover: cover/cover-flat.png
+
+cover/cover-art.png: cover/cover.typ cover/dims.typ info.typ
+	typst compile --root . --format png --ppi 350 $< $@
+
+cover/cover-flat.png: cover/cover-art.png $(COVER_TEMPLATE)
+	magick \( '$(COVER_TEMPLATE)[1]' -colorspace sRGB \) $< -geometry +330+282 -composite \
+	  \( '$(COVER_TEMPLATE)[2]' -colorspace sRGB \) -geometry +193+37 -composite \
+	  -units PixelsPerInch -density 350 -alpha off $@
+
+# 告知・お品書き用の、表1・表4 だけの絵。
+front: cover/cover-front.png
+back: cover/cover-back.png
+
+cover/cover-%.png: cover/cover.typ cover/dims.typ info.typ
+	typst compile --root . --format png --ppi 350 --input part=$* $< $@
+
 # template.typ は正規表現の文字列で typst プラグインのパースが落ちる上、地の文も無い。
 lint:
 	python3 scripts/lint.py $(wildcard *.typ)
@@ -59,4 +81,4 @@ lint:
 variants:
 	python3 scripts/variants.py $(filter-out template.typ,$(wildcard *.typ))
 
-.PHONY: all build lint variants print
+.PHONY: all build lint variants print cover front back
