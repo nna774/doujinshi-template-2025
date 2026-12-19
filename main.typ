@@ -44,6 +44,14 @@
 = 第1章
 
 本文をここに書きます。
+和文は句読点などで自由に改行してよく、
+改行由来の空白は消えます。
+段落を分けたい時だけ空行を入れます。
+
+括弧はソースでは半角で書きます(中身が和文なら全角になる)。
+英字だけなら(like this)半角のまま。
+参照を挟んでも(@fig を見よ)全角になります。
+数字と後ろの和字(3つ、12月)は行をまたいで分かれません。
 
 ```
 irb(main):001> require 'securerandom'
@@ -61,13 +69,13 @@ irb(main):002> SecureRandom.send(:choose, "象のたまごはおいしいぞう"
 - あいてむむ
  - ふかい
  - ふかいい
-- あさい
+- あさい(箇条書きの中の括弧)
 
 URI: #link("https://nna774.net/img/1012_filtered.jpg")
 
 image #figure(
   image("1012_filtered.jpg", width: 20%),
-  caption: [1012 image.],
+  caption: [1012 image.(キャプションの括弧)],
 ) <fig>
 
 ほげほげげほげ @fig に言及#footnote[これは脚注]
