@@ -4,7 +4,10 @@
 #show: book.with(
   title: "象のたまご",
   subtitle: "おいしい象のたまご",
-  contact: "contact@nna774.net",
+  contact: (
+    contact-entry("Mail", link("mailto:contact@nna774.net")[contact\@nna774.net]),
+    contact-entry("Fediverse", link("https://s.nna774.net/u/nana")[\@nana\@s.nna774.net]),
+  ),
   printer: "最高の印刷所",
   history: (
     ("2038年1月19日", "初版発行"),

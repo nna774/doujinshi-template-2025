@@ -53,6 +53,9 @@
     ]
   ]
 }
+// 連絡先の種類ごとにラベルの長さが違うので、同じ幅の箱に入れて値の書き出しを揃える。
+// book の contact に配列で渡す: contact: (contact-entry("Mail", ...), contact-entry("Fediverse", ...))
+#let contact-entry(label, value, width: 5.5em) = [#box(width: width)[#label:]#value]
 #let horizontal_line(
   height: 5mm,
   length: 100%,
@@ -564,7 +567,11 @@
   colophon_item("著作・発行", author)
   colophon_item("サークル", publisher)
   colophon_item("印刷", printer)
-  colophon_item("連絡先", contact)
+  // 連絡先は複数並べられる。2つ目からは見出しを空けて下の行に続ける。
+  let contacts = if type(contact) == array { contact } else { (contact,) }
+  for (i, c) in contacts.enumerate() {
+    colophon_item(if i == 0 { "連絡先" } else { [] }, c)
+  }
   if isdn != none {
     colophon_item("ISDN", isdn)
   }
