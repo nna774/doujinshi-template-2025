@@ -32,7 +32,8 @@
   set text(size: 1em, weight: "bold")
   align(center)[もくじ]
   v(1em)
-  outline(depth: 3) // h3まで出す。
+  // 見出しは上の「もくじ」で出しているので、outline の既定の見出し(「目次」)は消す。
+  outline(title: none, depth: 3) // h3まで出す。
   pagebreak()
 }
 
@@ -84,6 +85,24 @@
   }
 
   align(horizon)[#block(height: height, line-body)]
+}
+
+// 用語解説などの囲み記事。ページをまたいでもよい。
+// label を渡すと @ で参照できる。番号を持たないので、参照は題名とページで出す(show ref 側)。
+// block は参照できないため、題名を持たせた metadata にラベルを付けて参照先にする。
+#let column-box-kind = "column-box"
+#let column-box(title, body, label: none) = {
+  if label != none [#metadata((kind: column-box-kind, title: title))#label]
+  block(
+    width: 100%,
+    inset: 3mm,
+    radius: 1.5mm,
+    stroke: 0.5pt + luma(60%),
+    fill: luma(95%),
+  )[
+    #block(sticky: true, below: 1mm, text(weight: "bold")[#title])
+    #body
+  ]
 }
 
 // 本文中でこれ経由でリンクすると、末尾のリンク一覧に自動で載る。
@@ -445,6 +464,13 @@
   show regex("[？！]+(?:[」』）〕】\]\)、。\u{2060}]| +)?"): it => {
     let t = it.text.trim(at: end)
     if t.ends-with(regex("[？！]")) { text(t) + h(1em / 3, weak: true) } else { it }
+  }
+  show ref: it => {
+    let el = it.element
+    if el == none or el.func() != metadata or type(el.value) != dictionary { return it }
+    if el.value.at("kind", default: none) != column-box-kind { return it }
+    let page = counter(page).at(el.location()).first()
+    link(el.location())[「#el.value.title」(p.~#page)]
   }
   // text をまたぐ括弧(fix-seq-parens)。本文は末尾で body ごと変換する。
   // 箇条書きとキャプションの中身は body の走査では届かないので、ここで個別に変換する。
