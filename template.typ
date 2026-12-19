@@ -384,6 +384,9 @@
   // false にすると、リンク一覧を改ページせず直前のページ(あとがきなど)の残りに続けて流す。
   // 続けた時はリンク一覧のページにも本文と同じくページ番号が付く。
   links-page-break: true,
+  // 総ページ数をこの倍数に揃える。足りない分は奥付の手前に白ページを入れる。
+  // 印刷所は本文を偶数(中綴じなら4の倍数)ページで受け付けるので、入稿前に揃っている必要がある。
+  page-multiple: 2,
   body
 ) = {
   set document(
@@ -562,6 +565,15 @@
     background: none,
     numbering: none
   )
+  // ここは奥付のページの先頭なので、ここまでのページ数に奥付の1ページを足したものが総ページ数になる。
+  // 白ページはこの位置より後ろに入れるので、数えたページ数は白ページの有無で変わらない。
+  context {
+    let total = here().page()
+    for _ in range(calc.rem(page-multiple - calc.rem(total, page-multiple), page-multiple)) {
+      // 中身の無いページでの pagebreak() は捨てられるので、空のページを置く。
+      page[]
+    }
+  }
   // 奥付
   if colophon-before != none { colophon-before }
   v(1fr)
