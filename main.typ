@@ -1,4 +1,3 @@
-#import "@preview/cades:0.3.1": qr-code
 #import "./template.typ": *
 
 #let download-url = "https://example.com/"
@@ -10,6 +9,7 @@
   history: (
     ("2038年1月19日", "初版発行"),
   ),
+  links-accessed: "2038年1月19日",
   colophon-before: grid(
     columns: (1fr, auto),
     gutter: 1em,
@@ -72,6 +72,9 @@ irb(main):002> SecureRandom.send(:choose, "象のたまごはおいしいぞう"
 - あさい(箇条書きの中の括弧)
 
 URI: #link("https://nna774.net/img/1012_filtered.jpg")
+
+#tracked-link("https://typst.app/", title: "Typst")で貼ったリンクは、巻末のリンク一覧に QR コードつきで載ります。
+同じ URL はどこか1箇所で title を付ければよく、#tracked-link("https://typst.app/")[本文を変えて]貼ることもできます。
 
 image #figure(
   image("1012_filtered.jpg", width: 20%),
