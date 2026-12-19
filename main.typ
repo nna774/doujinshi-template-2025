@@ -22,7 +22,8 @@
     ],
   ),
   colophon-extra: grid(
-      columns: (1fr, auto),
+      // テンプレートの奥付の段落と右の欄の幅を合わせて、文の右端を揃える。
+      columns: (1fr, colophon-side-width),
       gutter: 1em,
       align: (left + horizon, right + bottom),
 
@@ -31,7 +32,7 @@
         #link(download-url)\
         記事中にURLを多用しているので、リンクとなっているPDFもご活用ください。
       ],
-      qr-code(download-url, width: 2cm)
+      qr-code(download-url, width: colophon-side-width)
     ),
   isdn: "278-4-000000-00-0",
   foreword-file: none // "foreword.typ",

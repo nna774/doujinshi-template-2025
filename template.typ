@@ -41,6 +41,16 @@
   pagebreak()
 }
 
+// 奥付の後半の段落は右にロゴや QR コードを置くことがある。置かない段落も同じ幅だけ右を空けて、文の右端を揃える。
+#let colophon-side-width = 20mm
+#let colophon-row(body, side: []) = grid(
+  columns: (1fr, colophon-side-width),
+  column-gutter: 1em,
+  align: (left + horizon, right + horizon),
+  body,
+  side,
+)
+
 #let colophon_item(key, value) = {
   set text(1em)
   align(left)[
@@ -579,22 +589,21 @@
 
   horizontal_line()
 
-  [
-    落丁・乱丁の際は在庫がある限りお取り替えいたします。上記のメールアドレスまでご連絡ください。\
+  colophon-row[
+    落丁・乱丁の際は在庫がある限りお取り替えいたします。上記のメールアドレスまでご連絡ください。
   ]
-  grid(
-    columns: (1fr, auto),
-    align: (left + horizon, right + horizon),
-
+  colophon-row(
     [
       この書籍は、クリエイティブ・コモンズ~表示 4.0 国際~ライセンスの下に提供されています。
-      このライセンスのコピーを見るためには、#link("https://creativecommons.org/licenses/by/4.0/deed.ja") にアクセスしてください。
+      このライセンスのコピーを見るためには、#link("https://creativecommons.org/licenses/by/4.0/deed.ja")にアクセスしてください。
     ],
-    image("by.svg", alt: "クリエイティブ・コモンズ 表示 4.0 国際 ライセンス", width: 20mm)
+    side: image("by.svg", alt: "クリエイティブ・コモンズ 表示 4.0 国際 ライセンス", width: colophon-side-width),
   )
   if isdn != none {
-    [
-      ISDN (国際標準同人誌番号)については#link("https://isdn.jp/about.html")を参照ください。
+    // 今の段落の幅だと URL が「https://isdn.jp/about.」で折れるので、URL を2行目の頭から始める。
+    colophon-row[
+      ISDN (国際標準同人誌番号)については\
+      #link("https://isdn.jp/about.html")を参照ください。
     ]
   }
   if colophon-extra != none { colophon-extra }
