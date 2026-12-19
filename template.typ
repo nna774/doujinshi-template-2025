@@ -41,6 +41,16 @@
   pagebreak()
 }
 
+// 奥付の後半の段落は右にロゴや QR コードを置くことがある。置かない段落も同じ幅だけ右を空けて、文の右端を揃える。
+#let colophon-side-width = 20mm
+#let colophon-row(body, side: []) = grid(
+  columns: (1fr, colophon-side-width),
+  column-gutter: 1em,
+  align: (left + horizon, right + horizon),
+  body,
+  side,
+)
+
 #let colophon_item(key, value) = {
   set text(1em)
   align(left)[
@@ -53,6 +63,9 @@
     ]
   ]
 }
+// 連絡先の種類ごとにラベルの長さが違うので、同じ幅の箱に入れて値の書き出しを揃える。
+// book の contact に配列で渡す: contact: (contact-entry("Mail", ...), contact-entry("Fediverse", ...))
+#let contact-entry(label, value, width: 5.5em) = [#box(width: width)[#label:]#value]
 #let horizontal_line(
   height: 5mm,
   length: 100%,
@@ -371,6 +384,9 @@
   // false にすると、リンク一覧を改ページせず直前のページ(あとがきなど)の残りに続けて流す。
   // 続けた時はリンク一覧のページにも本文と同じくページ番号が付く。
   links-page-break: true,
+  // 総ページ数をこの倍数に揃える。足りない分は奥付の手前に白ページを入れる。
+  // 印刷所は本文を偶数(中綴じなら4の倍数)ページで受け付けるので、入稿前に揃っている必要がある。
+  page-multiple: 2,
   body
 ) = {
   set document(
@@ -549,6 +565,15 @@
     background: none,
     numbering: none
   )
+  // ここは奥付のページの先頭なので、ここまでのページ数に奥付の1ページを足したものが総ページ数になる。
+  // 白ページはこの位置より後ろに入れるので、数えたページ数は白ページの有無で変わらない。
+  context {
+    let total = here().page()
+    for _ in range(calc.rem(page-multiple - calc.rem(total, page-multiple), page-multiple)) {
+      // 中身の無いページでの pagebreak() は捨てられるので、空のページを置く。
+      page[]
+    }
+  }
   // 奥付
   if colophon-before != none { colophon-before }
   v(1fr)
@@ -564,29 +589,33 @@
   colophon_item("著作・発行", author)
   colophon_item("サークル", publisher)
   colophon_item("印刷", printer)
-  colophon_item("連絡先", contact)
+  // 連絡先は複数並べられる。2つ目からは見出しを空けて下の行に続ける。
+  let contacts = if type(contact) == array { contact } else { (contact,) }
+  for (i, c) in contacts.enumerate() {
+    colophon_item(if i == 0 { "連絡先" } else { [] }, c)
+  }
   if isdn != none {
-    colophon_item("ISDN", isdn)
+    // isdn.jp はハイフンを抜いた番号をパスに付けると書誌情報のページが開く。
+    colophon_item("ISDN", link("https://isdn.jp/" + isdn.replace("-", ""), isdn))
   }
 
   horizontal_line()
 
-  [
-    落丁・乱丁の際は在庫がある限りお取り替えいたします。上記のメールアドレスまでご連絡ください。\
+  colophon-row[
+    落丁・乱丁の際は在庫がある限りお取り替えいたします。上記のメールアドレスまでご連絡ください。
   ]
-  grid(
-    columns: (1fr, auto),
-    align: (left + horizon, right + horizon),
-
+  colophon-row(
     [
       この書籍は、クリエイティブ・コモンズ~表示 4.0 国際~ライセンスの下に提供されています。
-      このライセンスのコピーを見るためには、#link("https://creativecommons.org/licenses/by/4.0/deed.ja") にアクセスしてください。
+      このライセンスのコピーを見るためには、#link("https://creativecommons.org/licenses/by/4.0/deed.ja")にアクセスしてください。
     ],
-    image("by.svg", alt: "クリエイティブ・コモンズ 表示 4.0 国際 ライセンス", width: 20mm)
+    side: image("by.svg", alt: "クリエイティブ・コモンズ 表示 4.0 国際 ライセンス", width: colophon-side-width),
   )
   if isdn != none {
-    [
-      ISDN (国際標準同人誌番号)については#link("https://isdn.jp/about.html")を参照ください。
+    // 今の段落の幅だと URL が「https://isdn.jp/about.」で折れるので、URL を2行目の頭から始める。
+    colophon-row[
+      ISDN (国際標準同人誌番号)については\
+      #link("https://isdn.jp/about.html")を参照ください。
     ]
   }
   if colophon-extra != none { colophon-extra }

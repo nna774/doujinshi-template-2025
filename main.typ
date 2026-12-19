@@ -4,7 +4,10 @@
 #show: book.with(
   title: "象のたまご",
   subtitle: "おいしい象のたまご",
-  contact: "contact@nna774.net",
+  contact: (
+    contact-entry("Mail", link("mailto:contact@nna774.net")[contact\@nna774.net]),
+    contact-entry("Fediverse", link("https://s.nna774.net/u/nana")[\@nana\@s.nna774.net]),
+  ),
   printer: "最高の印刷所",
   history: (
     ("2038年1月19日", "初版発行"),
@@ -19,7 +22,8 @@
     ],
   ),
   colophon-extra: grid(
-      columns: (1fr, auto),
+      // テンプレートの奥付の段落と右の欄の幅を合わせて、文の右端を揃える。
+      columns: (1fr, colophon-side-width),
       gutter: 1em,
       align: (left + horizon, right + bottom),
 
@@ -28,9 +32,9 @@
         #link(download-url)\
         記事中にURLを多用しているので、リンクとなっているPDFもご活用ください。
       ],
-      qr-code(download-url, width: 2cm)
+      qr-code(download-url, width: colophon-side-width)
     ),
-  isdn: "1234567890",
+  isdn: "278-4-000000-00-0",
   foreword-file: none // "foreword.typ",
 )
 
