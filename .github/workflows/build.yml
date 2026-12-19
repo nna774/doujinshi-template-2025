@@ -1,0 +1,26 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # 本文のフォントはヒラギノだが Linux には無いので、Noto Serif CJK JP に差し替えて組む。
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+      - uses: typst-community/setup-typst@v5
+        with:
+          typst-version: 0.15.1
+          cache-dependency-path: main.typ
+      - run: typst compile --input text-font="Noto Serif CJK JP" main.typ
+      - uses: actions/upload-artifact@v7
+        with:
+          name: main-pdf
+          path: main.pdf
+          if-no-files-found: error
+          # 写真が増えると1回数MBになる。private にした本のリポジトリで Actions の容量の無料枠を食い潰さないよう短めにする。
+          retention-days: 7

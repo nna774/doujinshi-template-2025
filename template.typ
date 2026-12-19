@@ -20,7 +20,8 @@
 #let margin-bottom = 16mm
 #let margin-horizon = 16mm
 
-#let text-font = "Hiragino Mincho ProN" // Todo
+// ヒラギノが無い環境(CI の Linux など)では `--input text-font="Noto Serif CJK JP"` で差し替える。
+#let text-font = sys.inputs.at("text-font", default: "Hiragino Mincho ProN") // Todo
 #let font-size = 9pt
 
 #let toc() = context {
