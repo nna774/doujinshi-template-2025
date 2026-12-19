@@ -156,6 +156,8 @@
 
   if entries.len() > 0 {
     let body = {
+      // 一覧の見出しは heading ではないので、章ごとに脚注番号を数え直す仕組みが効かない。ここで数え直す。
+      counter(footnote).update(0)
       align(center)[#text(size: 1.2em, weight: "bold")[リンク一覧]]
       v(0.5em)
       text(size: 0.85em)[
